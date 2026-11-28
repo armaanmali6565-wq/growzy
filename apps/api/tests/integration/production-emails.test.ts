@@ -192,12 +192,12 @@ describe('Production email system V2', () => {
   const desktopDir = path.resolve(outDir, 'desktop')
 
   it('resolves institutional sender lanes', () => {
-    expect(resolveSender('auth').email).toBe('update@growzycapital.net')
-    expect(resolveSender('support').email).toBe('update@growzycapital.net')
-    expect(resolveSender('finance').email).toBe('update@growzycapital.net')
-    expect(senderForCategory('Security').email).toBe('update@growzycapital.net')
-    expect(senderForCategory('KYC').email).toBe('update@growzycapital.net')
-    expect(senderForCategory('Finance').email).toBe('update@growzycapital.net')
+    expect(resolveSender('auth').email).toBe('auth@growzycapital.online')
+    expect(resolveSender('support').email).toBe('support@growzycapital.online')
+    expect(resolveSender('finance').email).toBe('payment@growzycapital.online')
+    expect(senderForCategory('Security').email).toBe('auth@growzycapital.online')
+    expect(senderForCategory('KYC').email).toBe('support@growzycapital.online')
+    expect(senderForCategory('Finance').email).toBe('payment@growzycapital.online')
   })
 
   it('renders every production template as premium responsive HTML', () => {
@@ -215,7 +215,7 @@ describe('Production email system V2', () => {
       expect(rendered.html).toMatch(/@media only screen/)
       expect(rendered.html).toContain('Growzy Capital')
       expect(rendered.html).toContain('will never ask for your password or OTP')
-      expect(rendered.html).toContain('update@growzycapital.net')
+      expect(rendered.html).toContain('support@growzycapital.online')
       expect(rendered.text.length).toBeGreaterThan(10)
 
       writeFileSync(path.join(outDir, `${key}.html`), rendered.html, 'utf8')

@@ -21,9 +21,9 @@ const CATEGORY_LANE: Record<EmailCategory, EmailSenderLane> = {
 }
 
 const LANE_DEFAULTS: Record<EmailSenderLane, string> = {
-  auth: 'update@growzycapital.net',
-  support: 'update@growzycapital.net',
-  finance: 'update@growzycapital.net',
+  auth: 'auth@growzycapital.online',
+  support: 'support@growzycapital.online',
+  finance: 'payment@growzycapital.online',
 }
 
 /**

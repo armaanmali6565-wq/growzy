@@ -48,7 +48,7 @@ function siteUrl(): string {
   return env.APP_URL.replace(/\/$/, '') || 'https://growzycapital.com'
 }
 
-const CONTACT_EMAIL = 'update@growzycapital.net'
+const CONTACT_EMAIL = 'support@growzycapital.online'
 
 function siteHost(): string {
   try {
@@ -215,7 +215,7 @@ export function emailLayout(input: {
                     <table role="presentation" cellspacing="0" cellpadding="0">
                       <tr>
                         <td valign="middle" style="padding-right:12px">
-                          <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,${COLORS.accent},${COLORS.gold});text-align:center;line-height:36px;font-weight:800;color:#07090B;font-size:16px">W</div>
+                          <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#5EF2C4,#2AE8FF);text-align:center;line-height:36px;font-weight:800;color:#07131C;font-size:16px">G</div>
                         </td>
                         <td valign="middle">
                           <p style="margin:0;font-size:18px;font-weight:800;letter-spacing:0.02em;color:${COLORS.white}">${escapeHtml(brand)}</p>

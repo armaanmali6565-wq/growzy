@@ -386,7 +386,7 @@ function seedLanding(): LandingCms {
     riskDisclosure:
       'Forex trading involves substantial risk of loss. Past performance does not guarantee future results. Only invest capital you can afford to lose.',
     footerTagline: 'Transparent forex investing with every trade on record.',
-    supportEmail: 'update@growzycapital.net',
+    supportEmail: 'support@growzycapital.online',
     whatsapp: '+971500000000',
     telegram: 'https://t.me/growzycapital',
     social: {
@@ -461,7 +461,7 @@ export function createDefaultAdminOs(): AdminOsState {
       companyName: 'Growzy Capital',
       logoUrl: '/icon',
       theme: 'dark-glass',
-      supportEmail: 'update@growzycapital.net',
+      supportEmail: 'support@growzycapital.online',
       supportWhatsApp: '+971500000000',
       telegram: 'https://t.me/growzycapital',
       discord: 'https://discord.gg/growzy',
@@ -541,7 +541,7 @@ export function createDefaultAdminOs(): AdminOsState {
         id: 'PG_contact',
         slug: 'contact',
         title: 'Contact',
-        body: 'Email update@growzycapital.net or open a ticket from your dashboard.',
+        body: 'Email support@growzycapital.online or open a ticket from your dashboard.',
         status: 'PUBLISHED',
         updatedAt: now(),
       },

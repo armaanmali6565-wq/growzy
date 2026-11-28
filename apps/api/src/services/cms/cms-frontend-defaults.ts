@@ -97,7 +97,7 @@ export function defaultFrontendContent(): FrontendCmsDocument {
       whatsapp: '+971500000000',
     },
     contact: {
-      supportEmail: 'update@growzycapital.net',
+      supportEmail: 'support@growzycapital.online',
       supportPhone: '',
       address: '',
       hours: 'Mon–Fri · business hours',

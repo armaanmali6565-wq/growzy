@@ -148,7 +148,7 @@ services:
       - key: NEXT_PUBLIC_PLATFORM_NAME
         value: Growzy Capital
       - key: NEXT_PUBLIC_SUPPORT_EMAIL
-        value: update@growzycapital.net
+        value: support@growzycapital.online
       - key: NEXT_PUBLIC_ENABLE_REFERRALS
         value: "false"
       - key: NEXT_PUBLIC_ENABLE_ROUTE_GUARDS
