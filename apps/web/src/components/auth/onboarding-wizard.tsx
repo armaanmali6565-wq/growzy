@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ROUTES } from '@meridian/shared'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 
 import { AuthCard } from '@/components/auth/auth-card'
 import { SuccessDialog } from '@/components/auth/success-dialog'
-import { KycUploadSlot } from '@/components/auth/kyc-upload-slot'
+import { compressImageForUpload, KycUploadSlot } from '@/components/auth/kyc-upload-slot'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
@@ -37,6 +37,12 @@ import {
   onboardingKycSchema,
   type OnboardingKycInput,
 } from '@/lib/auth-schemas'
+import {
+  blobToFile,
+  clearKycDraft,
+  loadKycDraft,
+  saveKycDraft,
+} from '@/lib/kyc-draft-store'
 import { usePrefersReducedMotion } from '@/hooks/use-reduced-motion'
 import { useSession } from '@/providers/session-provider'
 import { cn } from '@/lib/cn'
@@ -73,6 +79,9 @@ export function OnboardingWizard() {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [savingProfile, setSavingProfile] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null)
+  const [draftReady, setDraftReady] = useState(false)
+  const submittedRef = useRef(false)
 
   const kycStatus =
     kycStatusQuery.data?.status ?? session?.user.kycStatus ?? 'NOT_STARTED'
@@ -107,13 +116,78 @@ export function OnboardingWizard() {
     form.setValue('country', saved)
   }, [session?.user.country, form])
 
+  // Restore draft after camera handoff (IndexedDB survives WebView remounts).
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      const draft = await loadKycDraft()
+      if (cancelled || !draft) {
+        if (!cancelled) setDraftReady(true)
+        return
+      }
+      form.reset({
+        country: draft.identity.country || 'US',
+        dateOfBirth: draft.identity.dateOfBirth || '',
+        address: draft.identity.address || '',
+        city: draft.identity.city || '',
+        occupation: draft.identity.occupation || '',
+        idType: draft.identity.idType || 'PASSPORT',
+      })
+      if (draft.step === 3 || draft.step === 2) setStep(draft.step)
+      if (draft.front && draft.frontName) {
+        setFront(blobToFile(draft.front, draft.frontName, draft.frontType))
+      }
+      if (draft.back && draft.backName) {
+        setBack(blobToFile(draft.back, draft.backName, draft.backType))
+      }
+      if (draft.selfie && draft.selfieName) {
+        setSelfie(blobToFile(draft.selfie, draft.selfieName, draft.selfieType))
+      }
+      if (!cancelled) setDraftReady(true)
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [form])
+
+  // Persist identity + files whenever they change so a camera interrupt cannot wipe them.
+  useEffect(() => {
+    if (!draftReady || submittedRef.current) return
+    const values = form.getValues()
+    const handle = window.setTimeout(() => {
+      void saveKycDraft({
+        step,
+        identity: {
+          country: values.country,
+          dateOfBirth: values.dateOfBirth,
+          address: values.address,
+          city: values.city,
+          occupation: values.occupation,
+          idType: values.idType,
+        },
+        front: front ?? undefined,
+        frontName: front?.name,
+        frontType: front?.type,
+        back: back ?? undefined,
+        backName: back?.name,
+        backType: back?.type,
+        selfie: selfie ?? undefined,
+        selfieName: selfie?.name,
+        selfieType: selfie?.type,
+        updatedAt: Date.now(),
+      })
+    }, 250)
+    return () => window.clearTimeout(handle)
+  }, [draftReady, step, front, back, selfie, form])
+
   useEffect(() => {
     if (sessionLoading) return
     if (!isAuthenticated) {
       router.replace(`${ROUTES.auth.login}?next=${encodeURIComponent(ROUTES.auth.onboarding)}`)
       return
     }
-    if (isKycPendingReview(kycStatus)) {
+    // Only auto-leave once submit already finished — never bounce mid-camera/upload.
+    if (isKycPendingReview(kycStatus) && submittedRef.current) {
       router.replace(ROUTES.dashboard.root)
     }
   }, [sessionLoading, isAuthenticated, router, kycStatus])
@@ -168,6 +242,7 @@ export function OnboardingWizard() {
     }
 
     setSubmitting(true)
+    setUploadProgress('Saving identity details…')
     try {
       // Ensure draft exists / is current before uploads (API requires profile first).
       await updateKyc.mutateAsync({
@@ -180,34 +255,53 @@ export function OnboardingWizard() {
         primaryDocumentType: values.idType,
       })
 
+      setUploadProgress('Preparing photos…')
+      const uploads: Array<Promise<unknown>> = []
       if (front) {
-        await uploadDoc.mutateAsync({
-          kind: values.idType,
-          file: front,
-          side: 'FRONT',
-        })
+        const file = await compressImageForUpload(front)
+        uploads.push(
+          uploadDoc.mutateAsync({
+            kind: values.idType,
+            file,
+            side: 'FRONT',
+          }),
+        )
       }
       if (values.idType !== 'PASSPORT' && back) {
-        await uploadDoc.mutateAsync({
-          kind: values.idType,
-          file: back,
-          side: 'BACK',
-        })
+        const file = await compressImageForUpload(back)
+        uploads.push(
+          uploadDoc.mutateAsync({
+            kind: values.idType,
+            file,
+            side: 'BACK',
+          }),
+        )
       }
       if (selfie) {
-        await uploadDoc.mutateAsync({
-          kind: 'SELFIE',
-          file: selfie,
-          side: 'SINGLE',
-        })
+        const file = await compressImageForUpload(selfie)
+        uploads.push(
+          uploadDoc.mutateAsync({
+            kind: 'SELFIE',
+            file,
+            side: 'SINGLE',
+          }),
+        )
       }
 
+      if (uploads.length > 0) {
+        setUploadProgress(`Uploading ${uploads.length} document${uploads.length === 1 ? '' : 's'}…`)
+        await Promise.all(uploads)
+      }
+
+      setUploadProgress('Submitting for review…')
       await submitKyc.mutateAsync({})
+      submittedRef.current = true
+      await clearKycDraft()
       refresh()
       toast.success('KYC submitted', { description: 'Expected review: 24–48 hours.' })
       setStep(4)
       setSuccessOpen(true)
-      router.replace(ROUTES.dashboard.root)
+      // Stay on confirmation — do not hard-redirect (was causing “sent home” feel on mobile).
     } catch (error) {
       setSubmitError(
         error instanceof ApiError
@@ -217,6 +311,7 @@ export function OnboardingWizard() {
             : 'Could not submit KYC',
       )
     } finally {
+      setUploadProgress(null)
       setSubmitting(false)
     }
   }
@@ -240,9 +335,9 @@ export function OnboardingWizard() {
   }
 
   // Pending review belongs in the normal app (banner + locked deposits), not a full-screen gate.
-  if (isKycPendingReview(kycStatus)) {
+  if (isKycPendingReview(kycStatus) && !successOpen && step !== 4) {
     return (
-      <AuthCard title="KYC under review" description="Taking you to your dashboard…">
+      <AuthCard title="KYC under review" description="Your documents are with compliance.">
         <p className="text-body-sm text-fg-muted">
           Your KYC verification is currently being reviewed. Expected review: 24–48 hours.
         </p>
@@ -431,6 +526,11 @@ export function OnboardingWizard() {
                     {submitError}
                   </Alert>
                 ) : null}
+                {uploadProgress ? (
+                  <Alert tone="info" title="Please keep this page open">
+                    {uploadProgress}
+                  </Alert>
+                ) : null}
                 <KycUploadSlot
                   label="ID front"
                   icon={FileUp}
@@ -456,7 +556,13 @@ export function OnboardingWizard() {
                   capture
                 />
                 <div className="flex flex-col gap-2 sm:flex-row">
-                  <Button type="button" variant="ghost" className="sm:flex-1" onClick={() => setStep(2)}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="sm:flex-1"
+                    disabled={submitting}
+                    onClick={() => setStep(2)}
+                  >
                     Back
                   </Button>
                   <Button
@@ -464,7 +570,7 @@ export function OnboardingWizard() {
                     className="sm:flex-[2]"
                     size="lg"
                     loading={submitting}
-                    loadingText="Submitting…"
+                    loadingText={uploadProgress ?? 'Submitting…'}
                   >
                     Submit KYC
                   </Button>

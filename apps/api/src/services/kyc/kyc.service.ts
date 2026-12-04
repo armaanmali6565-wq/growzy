@@ -11,6 +11,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import path from 'node:path'
 
 import { kycRepository } from '../../repositories/kyc.repository.js'
+import { profileRepository } from '../../repositories/profile.repository.js'
 import { userRepository } from '../../repositories/user.repository.js'
 import { env } from '../../config/env.js'
 import { prisma } from '../../database/prisma.js'
@@ -194,6 +195,17 @@ export const kycService = {
       submissionId = updated.id
       await appendHistory(submissionId, 'UPDATED', userId, 'KYC details updated')
     }
+
+    // Mirror identity fields onto User + UserProfile so admin user detail always has them.
+    await prisma.user.update({
+      where: { id: userId },
+      data: { country: input.country },
+    })
+    await profileRepository.upsert(userId, {
+      addressLine1: input.addressLine1 ?? null,
+      city: input.city ?? null,
+      postalCode: input.postalCode ?? null,
+    })
 
     await auditService.record({
       actorId: userId,

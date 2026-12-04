@@ -82,9 +82,26 @@ export function AdminUserDetailWorkspace() {
     salesman?: { id: string; name: string; code: string } | null
     countryName?: string | null
     city?: string | null
+    state?: string | null
+    postalCode?: string | null
     address?: string | null
     occupation?: string | null
     dateOfBirth?: string | null
+    kyc?: {
+      id?: string
+      status?: string
+      country?: string | null
+      nationality?: string | null
+      dateOfBirth?: string | null
+      occupation?: string | null
+      city?: string | null
+      addressLine1?: string | null
+      postalCode?: string | null
+      primaryDocumentType?: string | null
+      submittedAt?: string | null
+      reviewedAt?: string | null
+      documentCount?: number
+    } | null
     lastLoginAt?: string | null
     walletBalance?: MoneyString
     availableBalance?: MoneyString
@@ -610,9 +627,16 @@ export function AdminUserDetailWorkspace() {
                       ['Phone', user.phone ?? '—'],
                       ['Country', countryLabel],
                       ['City', detail?.city ?? '—'],
+                      ['State / region', detail?.state ?? '—'],
+                      ['Postal code', detail?.postalCode ?? '—'],
                       ['Address', detail?.address ?? '—'],
                       ['Occupation', detail?.occupation ?? '—'],
                       ['Date of birth', detail?.dateOfBirth ?? '—'],
+                      [
+                        'Nationality',
+                        (detail?.kyc as { nationality?: string | null } | null | undefined)
+                          ?.nationality ?? '—',
+                      ],
                       ['Timezone', user.timezone],
                       ['Role', user.role],
                       ['Staff role', user.staffRole ?? '—'],
@@ -686,8 +710,39 @@ export function AdminUserDetailWorkspace() {
                     <p className="mt-0.5 text-fg">{detail?.city ?? '—'}</p>
                   </div>
                   <div>
+                    <p className="text-fg-subtle">State / region</p>
+                    <p className="mt-0.5 text-fg">{detail?.state ?? '—'}</p>
+                  </div>
+                  <div>
+                    <p className="text-fg-subtle">Postal code</p>
+                    <p className="mt-0.5 text-fg">{detail?.postalCode ?? '—'}</p>
+                  </div>
+                  <div>
                     <p className="text-fg-subtle">Address</p>
                     <p className="mt-0.5 text-fg">{detail?.address ?? '—'}</p>
+                  </div>
+                  <div>
+                    <p className="text-fg-subtle">Occupation</p>
+                    <p className="mt-0.5 text-fg">{detail?.occupation ?? '—'}</p>
+                  </div>
+                  <div>
+                    <p className="text-fg-subtle">Date of birth</p>
+                    <p className="mt-0.5 text-fg">{detail?.dateOfBirth ?? '—'}</p>
+                  </div>
+                  <div>
+                    <p className="text-fg-subtle">Nationality</p>
+                    <p className="mt-0.5 text-fg">
+                      {(detail?.kyc as { nationality?: string | null } | null | undefined)?.nationality ??
+                        detail?.country ??
+                        '—'}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-fg-subtle">ID type</p>
+                    <p className="mt-0.5 text-fg">
+                      {(detail?.kyc as { primaryDocumentType?: string | null } | null | undefined)
+                        ?.primaryDocumentType ?? '—'}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -837,6 +892,44 @@ export function AdminUserDetailWorkspace() {
 
         <TabsContent value="kyc" className="space-y-5">
           <AdminPanel className="space-y-5 p-4 sm:p-5" glow>
+            <SectionHeader
+              title="Submitted personal details"
+              description="Fields the investor entered during KYC onboarding."
+            />
+            <dl className="grid gap-3 text-caption sm:grid-cols-2 lg:grid-cols-3">
+              {(
+                [
+                  ['Email', user.email],
+                  ['Phone', user.phone ?? '—'],
+                  ['Country', countryLabel],
+                  [
+                    'Nationality',
+                    (detail?.kyc as { nationality?: string | null } | null | undefined)?.nationality ??
+                      '—',
+                  ],
+                  ['City', detail?.city ?? '—'],
+                  ['State / region', detail?.state ?? '—'],
+                  ['Postal code', detail?.postalCode ?? '—'],
+                  ['Address', detail?.address ?? '—'],
+                  ['Occupation', detail?.occupation ?? '—'],
+                  ['Date of birth', detail?.dateOfBirth ?? '—'],
+                  [
+                    'ID type',
+                    (detail?.kyc as { primaryDocumentType?: string | null } | null | undefined)
+                      ?.primaryDocumentType ?? '—',
+                  ],
+                  [
+                    'Submitted at',
+                    detail?.kyc?.submittedAt ? formatDateTime(detail.kyc.submittedAt) : '—',
+                  ],
+                ] as Array<[string, string]>
+              ).map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-fg-subtle">{k}</dt>
+                  <dd className="mt-0.5 text-fg">{v}</dd>
+                </div>
+              ))}
+            </dl>
             <SectionHeader
               title="Identity documents"
               description="Live previews from investor uploads — click to zoom or download."
