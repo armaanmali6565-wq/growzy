@@ -107,6 +107,8 @@ export const onboardingKycSchema = z.object({
   dateOfBirth: z.string().min(4, 'Enter your date of birth'),
   address: z.string().trim().min(5, 'Enter your address').max(200),
   city: z.string().trim().min(2, 'Enter your city').max(80),
+  state: z.string().trim().min(2, 'Enter your state / region').max(80),
+  postalCode: z.string().trim().min(3, 'Enter your postal / PIN code').max(24),
   occupation: z.string().trim().min(2, 'Enter your occupation').max(80),
   idType: z.enum(['PASSPORT', 'DRIVING_LICENSE', 'NATIONAL_ID']),
 })

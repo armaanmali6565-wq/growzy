@@ -104,6 +104,8 @@ export function OnboardingWizard() {
       dateOfBirth: '',
       address: '',
       city: '',
+      state: '',
+      postalCode: '',
       occupation: '',
       idType: 'PASSPORT',
     },
@@ -130,6 +132,8 @@ export function OnboardingWizard() {
         dateOfBirth: draft.identity.dateOfBirth || '',
         address: draft.identity.address || '',
         city: draft.identity.city || '',
+        state: draft.identity.state || '',
+        postalCode: draft.identity.postalCode || '',
         occupation: draft.identity.occupation || '',
         idType: draft.identity.idType || 'PASSPORT',
       })
@@ -162,6 +166,8 @@ export function OnboardingWizard() {
           dateOfBirth: values.dateOfBirth,
           address: values.address,
           city: values.city,
+          state: values.state,
+          postalCode: values.postalCode,
           occupation: values.occupation,
           idType: values.idType,
         },
@@ -208,6 +214,8 @@ export function OnboardingWizard() {
         nationality: values.country,
         addressLine1: values.address,
         city: values.city,
+        state: values.state,
+        postalCode: values.postalCode,
         occupation: values.occupation,
         primaryDocumentType: values.idType,
       })
@@ -251,6 +259,8 @@ export function OnboardingWizard() {
         nationality: values.country,
         addressLine1: values.address,
         city: values.city,
+        state: values.state,
+        postalCode: values.postalCode,
         occupation: values.occupation,
         primaryDocumentType: values.idType,
       })
@@ -477,6 +487,16 @@ export function OnboardingWizard() {
                 </FormField>
                 <FormField label="City" required error={form.formState.errors.city?.message}>
                   <Input {...form.register('city')} />
+                </FormField>
+                <FormField label="State / region" required error={form.formState.errors.state?.message}>
+                  <Input {...form.register('state')} placeholder="Uttar Pradesh" />
+                </FormField>
+                <FormField
+                  label="Postal / PIN code"
+                  required
+                  error={form.formState.errors.postalCode?.message}
+                >
+                  <Input {...form.register('postalCode')} placeholder="251001" />
                 </FormField>
                 <FormField label="Occupation" required error={form.formState.errors.occupation?.message}>
                   <Input {...form.register('occupation')} placeholder="Investor, engineer…" />

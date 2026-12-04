@@ -40,6 +40,7 @@ export const kycUpsertSchema = z.object({
     .optional(),
   addressLine1: z.string().trim().max(120).optional(),
   city: z.string().trim().max(80).optional(),
+  state: z.string().trim().max(80).optional(),
   postalCode: z.string().trim().max(24).optional(),
   occupation: z.string().trim().max(80).optional(),
   primaryDocumentType: kycDocumentTypeSchema.optional(),

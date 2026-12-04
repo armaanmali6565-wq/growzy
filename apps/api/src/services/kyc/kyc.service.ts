@@ -149,6 +149,7 @@ export const kycService = {
       nationality?: string
       addressLine1?: string
       city?: string
+      state?: string
       postalCode?: string
       occupation?: string
       primaryDocumentType?: KycDocumentType
@@ -204,6 +205,7 @@ export const kycService = {
     await profileRepository.upsert(userId, {
       addressLine1: input.addressLine1 ?? null,
       city: input.city ?? null,
+      state: input.state ?? null,
       postalCode: input.postalCode ?? null,
     })
 

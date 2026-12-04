@@ -13,6 +13,8 @@ export type KycDraftIdentity = {
   dateOfBirth: string
   address: string
   city: string
+  state: string
+  postalCode: string
   occupation: string
   idType: 'PASSPORT' | 'DRIVING_LICENSE' | 'NATIONAL_ID'
 }

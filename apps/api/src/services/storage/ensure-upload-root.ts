@@ -23,12 +23,15 @@ export async function ensureUploadRoot(): Promise<void> {
   await writeFile(probe, 'ok', { mode: 0o640 })
   await unlink(probe)
 
-  if (env.NODE_ENV === 'production' && !root.startsWith('/data')) {
-    logger.warn(
+  // Railway / Render: without a volume mount, container redeploys wipe KYC photos while DB rows remain.
+  const durableRoots = ['/data', '/var/data', '/mnt/data', '/app/data']
+  const onDurableVolume = durableRoots.some((prefix) => root === prefix || root.startsWith(`${prefix}/`))
+  if (env.NODE_ENV === 'production' && !onDurableVolume) {
+    logger.error(
       { uploadRoot: root },
-      'UPLOAD_ROOT is not under /data — Render Persistent Disk may not be mounted; uploads can be lost on restart',
+      'UPLOAD_ROOT is not on a persistent volume — KYC/deposit files will disappear after every Railway/Render redeploy. Mount a volume and set UPLOAD_ROOT=/data/uploads (or STORAGE_DRIVER=s3).',
     )
   }
 
-  logger.info({ uploadRoot: root, driver: 'local' }, 'Upload root ready')
+  logger.info({ uploadRoot: root, driver: 'local', durable: onDurableVolume }, 'Upload root ready')
 }

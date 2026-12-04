@@ -934,6 +934,30 @@ export function AdminUserDetailWorkspace() {
               title="Identity documents"
               description="Live previews from investor uploads — click to zoom or download."
             />
+            {kycDocuments.some((d) => d.fileExists === false) ? (
+              <div className="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-caption text-fg">
+                <p className="font-medium text-warning">Document files missing on server storage</p>
+                <p className="mt-1 text-fg-muted">
+                  KYC text details were saved, but the photo files are no longer on disk (common after
+                  an API redeploy without a Railway volume). Ask the investor to re-upload ID + selfie.
+                </p>
+                <Button
+                  className="mt-3"
+                  size="sm"
+                  variant="secondary"
+                  disabled={requestInfo.isPending}
+                  loading={requestInfo.isPending}
+                  loadingText="Sending…"
+                  onClick={() =>
+                    requestInfo.mutate(
+                      'Your ID / selfie files are missing from our secure storage. Please open Onboarding and re-upload Front ID, Back ID (if needed), and Selfie, then submit again.',
+                    )
+                  }
+                >
+                  Ask investor to re-upload documents
+                </Button>
+              </div>
+            ) : null}
             <AdminKycDocumentsGrid
               ownerId={kycOwnerId}
               documents={kycDocuments}
@@ -961,15 +985,20 @@ export function AdminUserDetailWorkspace() {
                 </dd>
               </div>
             </dl>
-            {(kycStatus === 'UNDER_REVIEW' || kycStatus === 'REJECTED') && (
+            {(kycStatus === 'UNDER_REVIEW' ||
+              kycStatus === 'REJECTED' ||
+              kycStatus === 'NEED_MORE_INFO' ||
+              kycDocuments.some((d) => d.fileExists === false)) && (
               <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  disabled={approveKyc.isPending}
-                  onClick={() => approveKyc.mutate()}
-                >
-                  Approve
-                </Button>
+                {kycStatus === 'UNDER_REVIEW' || kycStatus === 'NEED_MORE_INFO' ? (
+                  <Button
+                    size="sm"
+                    disabled={approveKyc.isPending || kycDocuments.some((d) => d.fileExists === false)}
+                    onClick={() => approveKyc.mutate()}
+                  >
+                    Approve
+                  </Button>
+                ) : null}
                 <Button
                   size="sm"
                   variant="danger"
@@ -987,7 +1016,8 @@ export function AdminUserDetailWorkspace() {
                   disabled={requestInfo.isPending}
                   onClick={() => {
                     const reason =
-                      window.prompt('Resubmission note') || 'Please resubmit documents'
+                      window.prompt('Resubmission note') ||
+                      'Please resubmit documents — files are missing or unclear.'
                     requestInfo.mutate(reason)
                   }}
                 >
